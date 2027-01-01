@@ -1,0 +1,5 @@
+name: llama3_70b_3shot
+label: Llama-3-70B (3-shot)
+model: meta-llama/Meta-Llama-3-70B-Instruct
+shots: 3
+temperature: 0.0

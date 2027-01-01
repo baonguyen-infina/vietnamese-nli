@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: direct_projection
+label: Direct projection
+model:
+  readout: {bottleneck: null}

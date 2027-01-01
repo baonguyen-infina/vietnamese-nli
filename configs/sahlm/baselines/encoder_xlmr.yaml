@@ -1,0 +1,4 @@
+extends: ../main.yaml
+name: encoder_xlmr
+label: XLM-R-base
+model: {encoder: FacebookAI/xlm-roberta-base, decoder: null, prompt: null, fusion: null}

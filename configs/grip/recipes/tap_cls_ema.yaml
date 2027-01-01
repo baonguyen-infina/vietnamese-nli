@@ -1,0 +1,4 @@
+extends: ../readouts/tap_cls.yaml
+name: tap_cls_ema
+label: TAP-CLS (EMA only)
+model: {msd_rates: []}

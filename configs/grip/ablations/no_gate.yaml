@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: no_gate
+label: No gate (matched)
+model:
+  readout: {gated: false, bottleneck: 538}

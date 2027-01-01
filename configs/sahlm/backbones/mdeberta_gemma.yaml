@@ -1,0 +1,4 @@
+extends: ../main.yaml
+name: mdeberta_gemma
+label: mDeBERTa-v3-base + Gemma-2-2B
+model: {encoder: microsoft/mdeberta-v3-base, decoder: google/gemma-2-2b-it, prompt: gemma}

@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: concat_only
+label: "Only [u; v] (matched)"
+model:
+  readout: {features: [premise, hypothesis], bottleneck: 213}

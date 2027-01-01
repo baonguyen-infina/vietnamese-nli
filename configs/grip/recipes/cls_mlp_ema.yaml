@@ -1,0 +1,4 @@
+extends: ../readouts/cls_mlp.yaml
+name: cls_mlp_ema
+label: CLS-MLP (EMA only)
+model: {msd_rates: []}

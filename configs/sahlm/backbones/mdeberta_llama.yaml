@@ -1,0 +1,4 @@
+extends: ../main.yaml
+name: mdeberta_llama
+label: mDeBERTa-v3-base + Llama-3.2-3B
+model: {encoder: microsoft/mdeberta-v3-base, decoder: meta-llama/Llama-3.2-3B-Instruct, prompt: llama}

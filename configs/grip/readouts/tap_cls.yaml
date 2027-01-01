@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: tap_cls
+label: TAP-CLS
+model:
+  readout: {type: tap_cls, bottleneck: 214}

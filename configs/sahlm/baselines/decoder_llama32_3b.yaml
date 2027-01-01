@@ -1,0 +1,4 @@
+extends: ../main.yaml
+name: decoder_llama32_3b
+label: Llama-3.2-3B
+model: {encoder: null, decoder: meta-llama/Llama-3.2-3B-Instruct, prompt: llama, fusion: null}

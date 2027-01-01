@@ -1,0 +1,4 @@
+extends: ../readouts/cls_mlp.yaml
+name: cls_mlp_msd
+label: CLS-MLP (MSD only)
+training: {ema_decay: null}

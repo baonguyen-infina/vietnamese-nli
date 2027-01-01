@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: cls_mlp
+label: CLS-MLP
+model:
+  readout: {type: cls_mlp, hidden: 1345}

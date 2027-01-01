@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: grip_base
+label: GRIP (base)
+model: {msd_rates: []}
+training: {ema_decay: null}

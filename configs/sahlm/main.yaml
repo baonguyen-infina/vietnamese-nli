@@ -1,0 +1,26 @@
+# SAHLM: XLM-R-base + Qwen2.5-3B-Instruct with self-attention fusion.
+name: main
+label: SAHLM
+method: sahlm
+model:
+  encoder: FacebookAI/xlm-roberta-base
+  decoder: Qwen/Qwen2.5-3B-Instruct
+  prompt: qwen
+  dropout: 0.15
+  quantize: true
+  lora: {rank: 32, alpha: 64}
+  fusion: {type: self_attention, heads: 8, feedforward: 512}
+training:
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  batch_size: 16
+  eval_batch_size: 16
+  epochs: 10
+  resume_every_steps: 500
+  patience: 3
+tracking: {backend: wandb}
+storage: {backend: huggingface, private: true}
+dataset_overrides:
+  vimednli:
+    training: {batch_size: 32, eval_batch_size: 32}

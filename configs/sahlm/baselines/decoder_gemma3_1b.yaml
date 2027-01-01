@@ -1,0 +1,4 @@
+extends: ../main.yaml
+name: decoder_gemma3_1b
+label: Gemma-3-1B
+model: {encoder: null, decoder: google/gemma-3-1b-it, prompt: gemma, fusion: null}

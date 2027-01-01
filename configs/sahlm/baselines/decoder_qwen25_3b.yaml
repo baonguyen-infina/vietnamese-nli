@@ -1,0 +1,4 @@
+extends: ../main.yaml
+name: decoder_qwen25_3b
+label: Qwen2.5-3B
+model: {encoder: null, decoder: Qwen/Qwen2.5-3B-Instruct, prompt: qwen, fusion: null}

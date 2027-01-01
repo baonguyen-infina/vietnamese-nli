@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: shared_scorer
+label: Shared scorer
+model:
+  readout: {pooling: shared}

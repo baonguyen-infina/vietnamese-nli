@@ -1,0 +1,5 @@
+name: gpt52_3shot
+label: GPT-5.2 (3-shot)
+model: gpt-5.2
+shots: 3
+temperature: null

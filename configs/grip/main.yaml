@@ -1,0 +1,27 @@
+# GRIP on CafeBERT with the full recipe R (MSD + EMA).
+name: main
+label: GRIP
+method: grip
+model:
+  encoder: uitnlp/CafeBERT
+  revision: af76fcf2a04096b2b54b348a3e4eb48253c93c5d
+  dropout: 0.1
+  label_smoothing: 0.02
+  msd_rates: [0.1, 0.2, 0.3, 0.4, 0.5]
+  readout: {type: grip, bottleneck: 128, gate_bias: -1.0}
+training:
+  learning_rate: 1.0e-5
+  weight_decay: 0.005
+  decay_bias_and_norm: false
+  warmup_ratio: 0.06
+  batch_size: 4
+  gradient_accumulation: 4
+  eval_batch_size: 16
+  epochs: 7
+  eval_every_steps: 100
+  resume_every_steps: 500
+  patience: 5
+  ema_decay: 0.992
+  ema_start_step: 100
+tracking: {backend: wandb}
+storage: {backend: huggingface, private: true}

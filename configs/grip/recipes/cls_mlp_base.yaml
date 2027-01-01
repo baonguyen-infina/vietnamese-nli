@@ -1,0 +1,5 @@
+extends: ../readouts/cls_mlp.yaml
+name: cls_mlp_base
+label: CLS-MLP (base)
+model: {msd_rates: []}
+training: {ema_decay: null}

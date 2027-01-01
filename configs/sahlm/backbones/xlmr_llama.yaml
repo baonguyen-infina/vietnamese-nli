@@ -1,0 +1,4 @@
+extends: ../main.yaml
+name: xlmr_llama
+label: XLM-R-base + Llama-3.2-3B
+model: {encoder: FacebookAI/xlm-roberta-base, decoder: meta-llama/Llama-3.2-3B-Instruct, prompt: llama}

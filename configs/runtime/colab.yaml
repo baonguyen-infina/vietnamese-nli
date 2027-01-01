@@ -1,0 +1,4 @@
+# GPU: T4, L4, G4, A100 or H100. T4 has no BF16 support and is rejected by training.
+backend: colab
+gpu: A100
+session: vnli

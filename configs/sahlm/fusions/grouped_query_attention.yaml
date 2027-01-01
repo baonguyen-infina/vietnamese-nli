@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: fusion_grouped_query_attention
+label: Grouped-query attention
+model:
+  fusion: {type: grouped_query_attention}

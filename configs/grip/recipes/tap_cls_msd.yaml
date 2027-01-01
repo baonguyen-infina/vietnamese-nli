@@ -1,0 +1,4 @@
+extends: ../readouts/tap_cls.yaml
+name: tap_cls_msd
+label: TAP-CLS (MSD only)
+training: {ema_decay: null}

@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: no_difference
+label: No absolute difference
+model:
+  readout: {features: [premise, hypothesis, product]}

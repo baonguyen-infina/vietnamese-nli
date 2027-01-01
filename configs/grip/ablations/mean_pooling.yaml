@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: mean_pooling
+label: Role mean pooling
+model:
+  readout: {pooling: mean}

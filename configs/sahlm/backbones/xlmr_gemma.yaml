@@ -1,0 +1,4 @@
+extends: ../main.yaml
+name: xlmr_gemma
+label: XLM-R-base + Gemma-2-2B
+model: {encoder: FacebookAI/xlm-roberta-base, decoder: google/gemma-2-2b-it, prompt: gemma}

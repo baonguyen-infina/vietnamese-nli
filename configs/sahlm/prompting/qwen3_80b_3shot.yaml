@@ -1,0 +1,5 @@
+name: qwen3_80b_3shot
+label: Qwen3-80B (3-shot)
+model: Qwen/Qwen3-Next-80B-A3B-Instruct
+shots: 3
+temperature: 0.0

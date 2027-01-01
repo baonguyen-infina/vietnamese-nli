@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: fusion_cross_attention
+label: Cross-attention
+model:
+  fusion: {type: cross_attention}

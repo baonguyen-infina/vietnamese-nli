@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: no_product
+label: No product
+model:
+  readout: {features: [premise, hypothesis, difference]}

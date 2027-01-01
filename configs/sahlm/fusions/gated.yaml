@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: fusion_gated
+label: Gated fusion
+model:
+  fusion: {type: gated}

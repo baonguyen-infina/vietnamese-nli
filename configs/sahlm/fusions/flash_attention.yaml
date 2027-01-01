@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: fusion_flash_attention
+label: Flash attention
+model:
+  fusion: {type: flash_attention}

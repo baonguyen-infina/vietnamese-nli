@@ -1,0 +1,4 @@
+backend: modal
+gpu: H200
+max_containers: 3
+detach: true

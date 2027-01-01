@@ -1,0 +1,5 @@
+extends: ../main.yaml
+name: fusion_weighted_sum
+label: Weighted sum
+model:
+  fusion: {type: weighted_sum}

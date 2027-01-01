@@ -1,0 +1,4 @@
+extends: ../main.yaml
+name: encoder_infoxlm
+label: InfoXLM-base
+model: {encoder: microsoft/infoxlm-base, decoder: null, prompt: null, fusion: null}

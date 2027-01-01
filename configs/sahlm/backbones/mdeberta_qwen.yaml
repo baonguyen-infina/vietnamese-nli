@@ -1,0 +1,4 @@
+extends: ../main.yaml
+name: mdeberta_qwen
+label: mDeBERTa-v3-base + Qwen2.5-3B
+model: {encoder: microsoft/mdeberta-v3-base, decoder: Qwen/Qwen2.5-3B-Instruct, prompt: qwen}
