@@ -13,16 +13,13 @@
 | Bảy cơ chế kết hợp | `sahlm/fusion/` |
 | Câu nhắc | `sahlm/prompts/templates.py` |
 
-## Ba cơ chế kết hợp đã sửa
+## Cơ chế kết hợp dùng chú ý chéo
 
-Trong mã cũ, cross-attention, grouped-query attention và flash attention chỉ có một khóa (vector bộ
-giải mã). Softmax trên một phần tử luôn bằng 1, nên đầu ra không phụ thuộc bộ mã hóa.
+Cross-attention, grouped-query attention và flash attention dùng `q = e`, `K = V = [e; d]`, cộng phần dư
+từ `e`. Flash attention là cùng hàm toán học với cross-attention, chỉ khác nhân tính toán; nhân flash cần
+FP16/BF16, còn đánh giá FP32 dùng nhân dự phòng.
 
-Bản này dùng `q = e`, `K = V = [e; d]`, cộng phần dư từ `e`. Vì vậy số tham số, độ trễ và điểm của ba
-cơ chế này khác bản cũ và phải chạy lại. Flash attention là cùng hàm toán học với cross-attention,
-chỉ khác nhân tính toán; nhân flash cần FP16/BF16, còn đánh giá FP32 dùng nhân dự phòng.
-
-## Khác biệt nhỏ
+## Ghi chú cài đặt
 
 - Bộ giải mã không tính logits từ vựng, vì mô hình chỉ dùng trạng thái ẩn.
-- Câu nhắc Llama có một BOS; mã cũ thêm BOS hai lần.
+- Câu nhắc Llama có đúng một BOS.

@@ -30,11 +30,10 @@ liệu gốc là có lại đủ nội dung.
 pytest                 # CPU, không cần mạng, dùng mô hình rất nhỏ
 pytest -m network      # dữ liệu và tokenizer thật
 pytest -m gpu          # mô hình thật, cần GPU CUDA
-VNLI_GRIP_REPO=... VNLI_SAHLM_REPO=... pytest tests/parity    # so với hai kho mã gốc
 ```
 
 ## Lưu ý khi so số
 
 - Dùng cùng loại GPU khi so độ trễ. `benchmark` bỏ các batch khởi động, chạy 3 lần và lấy trung vị.
-- Dữ liệu dùng nguyên bản phát hành. Kho GRIP cũ bỏ 2 mẫu train ViANLI và 15 mẫu train ViMedNLI.
+- Dữ liệu dùng nguyên bản phát hành.
 - Tên model trong `configs/sahlm/prompting` phụ thuộc nhà cung cấp API; kiểm tra trước khi chạy.

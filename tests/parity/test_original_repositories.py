@@ -1,4 +1,4 @@
-"""Unchanged components must compute the same numbers as the original paper code.
+"""Components must compute the same numbers as the reference implementations.
 
 Set VNLI_GRIP_REPO and VNLI_SAHLM_REPO to checkouts of the two repositories.
 """
