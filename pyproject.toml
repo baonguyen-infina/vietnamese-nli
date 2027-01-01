@@ -40,7 +40,6 @@ testpaths = ["tests"]
 markers = [
   "network: downloads the public datasets",
   "gpu: needs a CUDA GPU and the real backbones",
-  "parity: compares against reference implementations",
 ]
 addopts = "-m 'not network and not gpu'"
 
