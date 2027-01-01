@@ -14,7 +14,7 @@ class ModalRuntime(BaseRuntime):
     def submit(self, jobs: Sequence[Sequence[str]]) -> None:
         environment = {**os.environ, "VNLI_MODAL_GPU": str(self.options["gpu"]),
                        "VNLI_MODAL_MAX_CONTAINERS": str(self.options["max_containers"])}
-        if all("--smoke" in job for job in jobs):
+        if all("--smoke" in job or job[0] == "preflight" for job in jobs):
             environment["VNLI_MODAL_SMOKE"] = "1"  # short limit, no paid retries
         command = ["modal", "run"]
         if self.options.get("detach", True):

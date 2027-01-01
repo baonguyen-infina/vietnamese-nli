@@ -47,7 +47,7 @@ class ExperimentRunner:
         manifest = RunManifest.create(
             config, {name: DataFingerprint.compute(rows) for name, rows in splits.items()})
         store = StoreFactory.create(config.storage)
-        store.check()
+        store.check(config.run_id)
         if (not restart and not (run_dir / RunManifest.FILENAME).exists()
                 and store.restore(config.run_id, run_dir)):
             print(f"Restored {config.run_id} from remote storage", flush=True)
@@ -60,14 +60,17 @@ class ExperimentRunner:
                     self._publish(config, run_dir)
                 return self.result(config.run_id)
             manifest.trained = previous.trained
+            manifest.tracking_id = previous.tracking_id
         manifest.save(run_dir)
+        for leftover in run_dir.glob(".*.tmp"):  # half-written by a killed process
+            leftover.unlink()
 
         RandomState.seed(config.seed)
         method = MethodRegistry.create(config)
         model, collator = method.build_model(self.device), method.build_collator()
         monitor = GPUMonitor(self.device)
         monitor.reset()
-        with TrackerFactory.create(config) as tracker:
+        with TrackerFactory.create(config, manifest.tracking_id) as tracker:
             trainer = method.trainer_class(model, collator, config.training, run_dir,
                                            config.seed, self.device, [TrackingCallback(tracker)])
             if not manifest.trained:

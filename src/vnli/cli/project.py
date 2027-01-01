@@ -82,6 +82,8 @@ class SubmitCommand(BaseCommand):
                             help="colab, modal_h200 or local_smoke (configs/runtime)")
         parser.add_argument("--gpu", help="override the GPU type of the runtime")
         parser.add_argument("--dry-run", action="store_true", help="only list the jobs")
+        parser.add_argument("--preflight", action="store_true",
+                            help="rehearse every stage of each run instead of training it")
 
     def execute(self, args):
         jobs = self.jobs(args)
@@ -96,10 +98,12 @@ class SubmitCommand(BaseCommand):
         matrix = ExperimentMatrix(ConfigLoader(self.paths))
         matrix.expand(args.config, args.dataset, args.seed, smoke=args.smoke,
                       overrides=args.overrides)  # validates every run before paying for a GPU
-        extra = (["--smoke"] if args.smoke else []) + [
-            part for item in args.overrides for part in ("--set", item)]
+        extra = [part for item in args.overrides for part in ("--set", item)]
+        if args.smoke and not args.preflight:  # preflight is always a smoke run
+            extra.append("--smoke")
         root = self.paths.root.resolve()
-        return [["train", "--config", path.resolve().relative_to(root).as_posix(),
+        command = "preflight" if args.preflight else "train"
+        return [[command, "--config", path.resolve().relative_to(root).as_posix(),
                  "--dataset", dataset, "--seed", str(seed), *extra]
                 for seed in args.seed for dataset in args.dataset
                 for path in matrix.files(args.config)]

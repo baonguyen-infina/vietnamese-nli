@@ -11,7 +11,7 @@ class BaseArtifactStore(ABC):
 
     EXCLUDED = ("resume.pt", ".*.tmp", "stored_at.txt")
 
-    def check(self) -> None:
+    def check(self, run_id: str) -> None:
         """Fail before training when publishing would fail after it."""
 
     def restore(self, run_id: str, run_dir: Path) -> bool:

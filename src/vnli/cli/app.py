@@ -17,6 +17,7 @@ from vnli.cli.experiments import (
     PullCommand,
     TrainCommand,
 )
+from vnli.cli.preflight import PreflightCommand
 from vnli.cli.project import DoctorCommand, PackCommand, ReportCommand, SubmitCommand
 from vnli.lib.paths import ProjectPaths
 from vnli.lib.runtime.environment import EnvironmentFile
@@ -24,8 +25,9 @@ from vnli.lib.runtime.environment import EnvironmentFile
 
 class Application:
     COMMANDS: tuple[type[BaseCommand], ...] = (
-        DoctorCommand, TrainCommand, MatrixCommand, EvaluateCommand, BenchmarkCommand,
-        AnalyzeCommand, PullCommand, PromptCommand, ReportCommand, PackCommand, SubmitCommand)
+        DoctorCommand, PreflightCommand, TrainCommand, MatrixCommand, EvaluateCommand,
+        BenchmarkCommand, AnalyzeCommand, PullCommand, PromptCommand, ReportCommand,
+        PackCommand, SubmitCommand)
 
     def __init__(self, paths: ProjectPaths | None = None):
         self.paths = paths or ProjectPaths()

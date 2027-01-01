@@ -15,8 +15,9 @@ class HuggingFaceStore(BaseArtifactStore):
         self.private = private
         self.api = api or HfApi(token=os.environ.get("HF_TOKEN") or None)
 
-    def check(self) -> None:
-        self._namespace()
+    def check(self, run_id: str) -> None:
+        """Creating the repository first proves that the token can write."""
+        self.api.create_repo(self._repository(run_id), private=self.private, exist_ok=True)
 
     def _namespace(self) -> str:
         return os.environ.get("HF_NAMESPACE") or self.api.whoami()["name"]

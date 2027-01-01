@@ -94,7 +94,7 @@ class TestResume:
         class Store:
             broken = True
 
-            def check(self): ...
+            def check(self, run_id): ...
 
             def restore(self, run_id, run_dir):
                 return False
@@ -124,7 +124,7 @@ class TestRestore:
         hub = tmp_path / "hub"
 
         class Store:
-            def check(self): ...
+            def check(self, run_id): ...
 
             def upload(self, run_dir):
                 shutil.copytree(run_dir, hub, dirs_exist_ok=True)
@@ -201,3 +201,18 @@ class TestEMA:
         with ema.evaluation_weights(trainer):
             assert model.weight.item() == pytest.approx(1.1)
         assert model.weight.item() == 2.0
+
+
+class TestPreflight:
+    @pytest.mark.parametrize("path", [GRIP, SAHLM])
+    def test_full_rehearsal_with_a_real_process_kill(self, experiments, paths, capfd, path):
+        config = experiments.config(path)
+        overrides = ["tracking.backend=none", "storage.backend=none", "training.num_workers=0",
+                     f"model.encoder={experiments.encoder}"]
+        overrides += (["model.revision=null"] if config.method == "grip" else
+                      [f"model.decoder={experiments.decoder}", "model.quantize=false"])
+        arguments = [part for item in overrides for part in ("--set", item)]
+        assert Application(paths).run(["preflight", "--config", path, "--dataset", "toy",
+                                       *arguments]) == 0
+        output = capfd.readouterr().out
+        assert "PREFLIGHT PASSED" in output and "Resumed at step" in output

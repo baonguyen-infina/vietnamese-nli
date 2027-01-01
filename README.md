@@ -35,6 +35,7 @@ modal volume get vietnamese-nli outputs/runs ./outputs                  # lấy 
 ```
 
 Mỗi run dùng một máy riêng, tối đa 3 máy cùng lúc (`configs/runtime/modal_h200.yaml`).
+Trước khi chạy thật, thêm `--preflight` để diễn tập toàn bộ trên đúng GPU đó.
 Thêm `--dry-run` để xem danh sách run, hoặc `--smoke` để thử 48 mẫu trước khi trả tiền chạy thật.
 
 ## Lệnh
@@ -42,6 +43,7 @@ Thêm `--dry-run` để xem danh sách run, hoặc `--smoke` để thử 48 mẫ
 | Lệnh | Việc |
 |---|---|
 | `doctor` | kiểm tra GPU, BF16, ổ đĩa, thư viện, khóa truy cập |
+| `preflight` | diễn tập trọn vòng đời một run trên 48 mẫu: train, bị ngắt, chạy tiếp, lưu, tải lại, phân tích |
 | `train` / `matrix` | chạy một run / cấu hình × dữ liệu × seed |
 | `evaluate`, `benchmark`, `analyze` | đánh giá lại, đo độ trễ, phân tích lỗi hoặc cổng |
 | `prompt` | đánh giá LLM qua API (tốn phí) |

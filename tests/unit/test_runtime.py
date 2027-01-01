@@ -112,6 +112,16 @@ class TestSubmitCommand:
         assert parsed.smoke and parsed.overrides == ["training.epochs=1"]
 
 
+    def test_preflight_jobs_keep_overrides(self, paths):
+        app = Application(paths)
+        args = app.parser.parse_args(["submit", "--preflight", "--runtime", "colab", "--config",
+                                      "configs/grip/main.yaml", "--dataset", "vinli", "--seed",
+                                      "42", "--set", "storage.backend=none"])
+        job = app.commands["submit"].jobs(args)[0]
+        assert job[0] == "preflight"
+        assert app.parser.parse_args(job).overrides == ["storage.backend=none"]
+
+
 class TestHuggingFaceStore:
     class Api:
         def __init__(self, files):

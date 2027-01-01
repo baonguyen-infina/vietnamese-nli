@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
+import uuid
 from dataclasses import asdict, dataclass, field
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -21,6 +22,7 @@ class RunManifest:
     source_fingerprint: str
     environment: dict[str, str] = field(default_factory=dict)
     trained: bool = False
+    tracking_id: str = ""  # kept on resume, new after --restart
 
     FILENAME = "manifest.json"
     PACKAGES = ("torch", "transformers", "peft", "bitsandbytes", "scikit-learn")
@@ -34,7 +36,8 @@ class RunManifest:
             except PackageNotFoundError:
                 environment[package] = "not installed"
         return cls(config.run_id, config.to_dict(), config.fingerprint(), data,
-                   cls.hash_source(), environment)
+                   cls.hash_source(), environment,
+                   tracking_id=f"{config.run_id}-{uuid.uuid4().hex[:8]}")
 
     @staticmethod
     def hash_source() -> str:

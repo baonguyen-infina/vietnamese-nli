@@ -10,12 +10,12 @@ from vnli.lib.tracking.base import BaseTracker
 class WandbTracker(BaseTracker):
     """Weights & Biases. Reusing the run id continues the same curve after a resume."""
 
-    def __init__(self, config: ExperimentConfig):
+    def __init__(self, config: ExperimentConfig, tracking_id: str):
         import wandb
 
         self._run = wandb.init(
             project=config.tracking.project, entity=os.environ.get("WANDB_ENTITY") or None,
-            id=f"{config.run_id}-{config.fingerprint()}", name=config.run_id,
+            id=tracking_id, name=config.run_id,
             group=f"{config.method}-{config.name}", tags=[config.method, config.dataset],
             config=config.to_dict(), resume="allow")
 
