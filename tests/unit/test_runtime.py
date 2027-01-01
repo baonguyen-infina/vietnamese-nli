@@ -106,11 +106,13 @@ class TestModalVolumeReader:
                  "outputs/runs/a/resume.pt", "outputs/runs/a/.result.json.1.tmp"]
         volume = SimpleNamespace(
             listdir=lambda path, recursive: [
-                SimpleNamespace(path=name, type=SimpleNamespace(name="FILE")) for name in names],
+                SimpleNamespace(path=name, type=SimpleNamespace(name="FILE"), size=len(name),
+                                mtime=0) for name in names],
             read_file=lambda path: [path.encode()])
         reader = ModalVolumeReader(tmp_path, volume)
         assert [p.name for p in reader.fetch()] == ["result.json"]
-        assert {p.name for p in reader.fetch(checkpoints=True)} == {"result.json", "best.pt"}
+        assert reader.fetch() == []  # unchanged files are skipped
+        assert [p.name for p in reader.fetch(checkpoints=True)] == ["best.pt"]
 
 
 class TestSubmitCommand:

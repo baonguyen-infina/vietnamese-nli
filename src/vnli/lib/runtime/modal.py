@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
 from vnli.lib.io import AtomicWriter
@@ -30,6 +31,7 @@ class ModalVolumeReader:
     """Copies results from the volume to this machine, leaving checkpoints there."""
 
     VOLUME = "vietnamese-nli"
+    WORKERS = 16
 
     def __init__(self, outputs: Path, volume=None):
         import modal
@@ -38,19 +40,29 @@ class ModalVolumeReader:
         self.volume = volume or modal.Volume.from_name(self.VOLUME)
 
     def fetch(self, *, checkpoints: bool = False) -> list[Path]:
-        saved = []
-        for entry in self.volume.listdir("outputs", recursive=True):
-            path = PurePosixPath(entry.path)
-            hidden = path.name.startswith(".") or path.name == "resume.pt"
-            if (entry.type.name != "FILE" or hidden or ".." in path.parts
-                    or (path.suffix == ".pt" and not checkpoints)):
-                continue
-            target = self.outputs / path.relative_to("outputs")
+        """Download new or changed files in parallel; return the files that were copied."""
+        entries = [entry for entry in self.volume.listdir("outputs", recursive=True)
+                   if self._wanted(entry, checkpoints)]
+        with ThreadPoolExecutor(self.WORKERS) as pool:
+            return [path for path in pool.map(self._copy, entries) if path]
 
-            def _write(temporary: Path, source: str = entry.path) -> None:
-                with temporary.open("wb") as handle:
-                    for chunk in self.volume.read_file(source):
-                        handle.write(chunk)
+    @staticmethod
+    def _wanted(entry, checkpoints: bool) -> bool:
+        path = PurePosixPath(entry.path)
+        hidden = path.name.startswith(".") or path.name == "resume.pt"
+        return (entry.type.name == "FILE" and not hidden and ".." not in path.parts
+                and (path.suffix != ".pt" or checkpoints))
 
-            saved.append(AtomicWriter.write(target, _write))
-        return saved
+    def _copy(self, entry) -> Path | None:
+        target = self.outputs / PurePosixPath(entry.path).relative_to("outputs")
+        if target.exists():
+            local = target.stat()
+            if local.st_size == entry.size and local.st_mtime >= entry.mtime:
+                return None
+
+        def _write(temporary: Path) -> None:
+            with temporary.open("wb") as handle:
+                for chunk in self.volume.read_file(entry.path):
+                    handle.write(chunk)
+
+        return AtomicWriter.write(target, _write)
