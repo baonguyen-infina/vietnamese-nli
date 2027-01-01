@@ -11,19 +11,26 @@ from vnli.lib.io import AtomicWriter
 
 
 class PredictionWriter:
-    """Per-example predictions with label names, so files are readable on their own."""
+    """``<split>_predictions.csv`` has ids and scores; ``<split>_samples.csv`` adds the text."""
 
     @staticmethod
-    def write(path: Path, examples: Sequence[NLIExample], result: EvaluationResult) -> Path:
-        rows = []
-        for item, predicted, scores in zip(examples, result.predicted, result.probabilities,
-                                           strict=True):
-            rows.append({"id": item.id, "premise": item.premise, "hypothesis": item.hypothesis,
+    def write(run_dir: Path, split: str, examples: Sequence[NLIExample],
+              result: EvaluationResult) -> None:
+        rows, samples = [], []
+        for item, predicted, scores, logits in zip(
+                examples, result.predicted, result.probabilities, result.logits, strict=True):
+            rows.append({"id": item.id,
                          "gold": LabelSchema.decode(item.label),
                          "predicted": LabelSchema.decode(predicted),
+                         "correct": int(item.label == predicted),
                          **{f"p_{name}": f"{score:.6f}"
-                            for name, score in zip(LabelSchema.NAMES, scores, strict=True)}})
-        return AtomicWriter.csv(path, rows)
+                            for name, score in zip(LabelSchema.NAMES, scores, strict=True)},
+                         **{f"logit_{name}": f"{value:.6f}"
+                            for name, value in zip(LabelSchema.NAMES, logits, strict=True)}})
+            samples.append({**rows[-1], "premise": item.premise,
+                            "hypothesis": item.hypothesis})
+        AtomicWriter.csv(Path(run_dir) / f"{split}_predictions.csv", rows)
+        AtomicWriter.csv(Path(run_dir) / f"{split}_samples.csv", samples)
 
     @staticmethod
     def read(path: Path) -> list[dict[str, str]]:

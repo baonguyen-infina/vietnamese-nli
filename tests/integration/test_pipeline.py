@@ -5,6 +5,7 @@ import pytest
 import torch
 
 from vnli.cli.app import Application
+from vnli.cli.preflight import PreflightCommand
 from vnli.lib.training.trainer import BaseTrainer
 
 GRIP = "configs/grip/main.yaml"
@@ -35,6 +36,10 @@ class TestEveryArchitectureTrains:
         assert reloaded == pytest.approx(result["test"])
         run_dir = experiments.runner.paths.run(config.run_id)
         assert not (run_dir / "resume.pt").exists()
+        for name in PreflightCommand.ARTIFACTS:
+            assert (run_dir / name).exists(), name
+        header = (run_dir / "test_predictions.csv").read_text().splitlines()[0]
+        assert "p_neutral" in header and "premise" not in header
 
 
 class TestLearning:
@@ -107,12 +112,13 @@ class TestResume:
         store = Store()
         monkeypatch.setattr(StoreFactory, "create", staticmethod(lambda config: store))
         config = experiments.config(GRIP, "training.epochs=1", "storage.backend=huggingface")
-        with pytest.raises(ConnectionError):
-            experiments.runner.train(config)
+        marker = experiments.runner.paths.run(config.run_id) / "stored_at.txt"
+        assert experiments.runner.train(config)["test"]  # results survive the outage
+        assert not marker.exists()
         store.broken = False
         monkeypatch.setattr(BaseTrainer, "fit", None)
         experiments.runner.train(config)
-        assert (experiments.runner.paths.run(config.run_id) / "stored_at.txt").exists()
+        assert marker.exists()
 
 
 class TestRestore:
@@ -163,6 +169,11 @@ class TestAfterTraining:
         runner, config = experiments.runner, experiments.config(GRIP)
         runner.train(config)
         assert runner.benchmark(config.run_id)["ms_per_example"] > 0
+        latency = paths.run(config.run_id) / "latency.json"
+        assert json.loads(latency.read_text())["single_example"]["batch_size"] == 1
+        before = latency.read_text()
+        runner.benchmark(config.run_id, limit=5)  # a partial measurement keeps the full one
+        assert latency.read_text() == before
         errors = runner.analyze(config.run_id, "errors")
         assert sum(map(sum, errors["confusion_matrix"])) == 24
         gate = runner.analyze(config.run_id, "gate")
@@ -216,3 +227,35 @@ class TestPreflight:
                                        *arguments]) == 0
         output = capfd.readouterr().out
         assert "PREFLIGHT PASSED" in output and "Resumed at step" in output
+
+
+class TestRepresentations:
+    @pytest.mark.parametrize(("path", "expected"), [
+        (GRIP, {"cls", "pair", "relation", "gate", "premise_attention", "hypothesis_attention"}),
+        (SAHLM, {"encoder", "decoder", "pair", "branch_attention"}),
+        ("configs/sahlm/fusions/flash_attention.yaml",
+         {"encoder", "decoder", "pair", "branch_attention"})])
+    def test_saved_arrays_are_complete(self, experiments, path, expected):
+        import numpy as np
+
+        config = experiments.config(path, "training.epochs=1")
+        experiments.runner.train(config)
+        run_dir = experiments.runner.paths.run(config.run_id)
+        arrays = np.load(run_dir / "test_representations.npz")
+        assert set(arrays) == expected
+        for name in expected:
+            assert len(arrays[name]) == 24 and np.isfinite(arrays[name]).all()
+            if name.endswith("attention"):
+                assert np.allclose(arrays[name].sum(-1, dtype=np.float32), 1, atol=5e-3)
+
+
+class TestModelCard:
+    def test_card_describes_the_run(self, experiments):
+        from vnli.lib.experiment.card import ModelCard
+
+        config = experiments.config(GRIP, "training.epochs=1")
+        experiments.runner.train(config)
+        run_dir = experiments.runner.paths.run(config.run_id)
+        ModelCard.write(run_dir)
+        card = (run_dir / "README.md").read_text()
+        assert "# GRIP on toy (seed 42)" in card and "| test |" in card and "ms/example" in card

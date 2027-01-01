@@ -28,6 +28,7 @@ class SahlmModelConfig(StrictConfig):
     """Set ``encoder`` or ``decoder`` to null for a single-branch baseline."""
 
     encoder: str | None = None
+    encoder_revision: str | None = None
     decoder: str | None = None
     prompt: str | None = None
     fusion: dict[str, Any] | None = field(default_factory=lambda: {"type": "self_attention"})
@@ -57,13 +58,14 @@ class SahlmMethod(BaseMethod):
         options = self.options
         if not options.decoder:
             return EncoderOnlyModel(AutoModelForSequenceClassification.from_pretrained(
-                options.encoder, num_labels=LabelSchema.SIZE, dtype=torch.float32)).to(device)
+                options.encoder, revision=options.encoder_revision,
+                num_labels=LabelSchema.SIZE, dtype=torch.float32)).to(device)
         lora = LoraSettings.from_mapping({"dropout": options.dropout, **options.lora})
         decoder = QLoRADecoderBranch.from_pretrained(options.decoder, lora, device,
                                                      options.quantize)
         if not options.encoder:
             return DecoderOnlyModel(decoder).to(device)
-        encoder = EncoderBranch.from_pretrained(options.encoder)
+        encoder = EncoderBranch.from_pretrained(options.encoder, options.encoder_revision)
         fusion = FusionFactory.create(encoder.dim, decoder.dim, options.dropout, options.fusion)
         return SahlmModel(encoder, decoder, fusion,
                           ClassifierHead(fusion.output_dim, options.dropout)).to(device)
@@ -73,8 +75,10 @@ class SahlmMethod(BaseMethod):
         padding = self.config.training.padding
         encoder = decoder = None
         if options.encoder:
-            encoder = PairCollator(AutoTokenizer.from_pretrained(options.encoder), length,
-                                   padding)
+            encoder = PairCollator(
+                AutoTokenizer.from_pretrained(options.encoder,
+                                              revision=options.encoder_revision),
+                length, padding)
         if options.decoder:
             decoder = PromptCollator(AutoTokenizer.from_pretrained(options.decoder),
                                      PromptFactory.create(options.prompt, self.config.dataset),

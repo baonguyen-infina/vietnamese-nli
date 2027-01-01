@@ -19,6 +19,10 @@ class PreflightCommand(BaseCommand):
     name = "preflight"
     help = "rehearse train, crash, resume, upload, reload and analysis on 48 examples"
     TOLERANCE = 1e-6
+    ARTIFACTS = ("manifest.json", "result.json", "best.pt", "train_history.csv",
+                 "dev_history.csv", "dev_predictions.csv", "dev_samples.csv",
+                 "test_predictions.csv", "test_samples.csv", "latency.json",
+                 "analysis_errors.json")
 
     def configure(self, parser):
         parser.add_argument("--config", required=True)
@@ -43,7 +47,17 @@ class PreflightCommand(BaseCommand):
         self._stage("resume after a crash", train, expect="Resumed at step")
         result = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
         expected = result["test"]["macro_f1"]
+        if config.storage.backend != "none" and not (run_dir / "stored_at.txt").exists():
+            raise RuntimeError("Preflight failed at: upload (see UPLOAD FAILED above)")
+        names = list(self.ARTIFACTS)
+        if config.model.get("decoder") or config.method == "grip":
+            names += ["dev_representations.npz", "test_representations.npz"]
+        missing = [name for name in names if not (run_dir / name).exists()]
+        if missing:
+            raise RuntimeError(f"Preflight failed at: result files, missing {missing}")
+        print("PREFLIGHT OK: result files", flush=True)
         self._check_reload("reload the checkpoint", run_id, expected)
+        self._stage("number formats (BF16, FP32, NF4)", ["audit", "--run-id", run_id])
         self._stage("latency", ["benchmark", "--run-id", run_id, "--repeats", "1"])
         self._stage("error analysis", ["analyze", "--run-id", run_id])
         readout = config.model.get("readout", {})

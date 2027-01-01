@@ -51,9 +51,17 @@ class SahlmModel(BaseSahlmModel):
         self.fusion, self.classifier = fusion, classifier
 
     def score(self, batch):
-        encoder = self.encoder(batch["encoder_input_ids"], batch["encoder_attention_mask"])
-        decoder = self.decoder(batch["decoder_input_ids"], batch["decoder_attention_mask"])
-        return self.classifier(self.fusion(encoder, decoder))
+        return self.classifier(self.fusion(*self.branches(batch)))
+
+    def branches(self, batch: Mapping[str, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
+        return (self.encoder(batch["encoder_input_ids"], batch["encoder_attention_mask"]),
+                self.decoder(batch["decoder_input_ids"], batch["decoder_attention_mask"]))
+
+    def representations(self, batch):
+        encoder, decoder = self.branches(batch)
+        values = {"encoder": encoder, "decoder": decoder, "pair": self.fusion(encoder, decoder)}
+        attention = self.fusion.attention(encoder, decoder)
+        return values if attention is None else {**values, "branch_attention": attention}
 
 
 class EncoderOnlyModel(BaseSahlmModel):
@@ -79,3 +87,7 @@ class DecoderOnlyModel(BaseSahlmModel):
     def score(self, batch):
         return self.classifier(self.decoder(batch["decoder_input_ids"],
                                             batch["decoder_attention_mask"]))
+
+    def representations(self, batch):
+        return {"pair": self.decoder(batch["decoder_input_ids"],
+                                     batch["decoder_attention_mask"])}

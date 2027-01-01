@@ -97,6 +97,19 @@ class BenchmarkCommand(BaseCommand):
         return 0
 
 
+class AuditCommand(BaseCommand):
+    name = "audit"
+    help = "observe BF16, FP32 and 4-bit use of a trained run"
+
+    def configure(self, parser):
+        parser.add_argument("--run-id", required=True)
+
+    def execute(self, args):
+        report = ExperimentRunner(self.paths).audit(args.run_id)
+        print(json.dumps(report, indent=2))
+        return int(bool(report["problems"]))
+
+
 class AnalyzeCommand(BaseCommand):
     name = "analyze"
     help = "error analysis (any method) or gate interventions (GRIP)"

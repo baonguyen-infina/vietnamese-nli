@@ -20,7 +20,7 @@ training:
   resume_every_steps: 500
   patience: 3
 tracking: {backend: wandb}
-storage: {backend: huggingface, private: true}
+storage: {backend: huggingface, private: false}
 dataset_overrides:
   vimednli:
     training: {batch_size: 32, eval_batch_size: 32}

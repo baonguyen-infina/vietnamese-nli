@@ -14,6 +14,7 @@ from vnli.lib.reporting import (
     ResultCollector,
 )
 from vnli.lib.runtime import EnvironmentDoctor, ProjectPackager, RuntimeFactory
+from vnli.lib.runtime.modal import ModalVolumeReader
 
 
 class DoctorCommand(BaseCommand):
@@ -61,6 +62,19 @@ class ReportCommand(BaseCommand):
             report = json.loads(path.read_text(encoding="utf-8"))
             FigureExporter.confusion(report["confusion_matrix"], report["labels"],
                                      folder / f"confusion_{path.parent.name}.pdf")
+
+
+class FetchCommand(BaseCommand):
+    name = "fetch"
+    help = "copy all results from Modal to this machine (without checkpoints)"
+
+    def configure(self, parser):
+        parser.add_argument("--checkpoints", action="store_true", help="also copy best.pt files")
+
+    def execute(self, args):
+        saved = ModalVolumeReader(self.paths.outputs).fetch(checkpoints=args.checkpoints)
+        print(f"{len(saved)} files saved to {self.paths.outputs}")
+        return 0
 
 
 class PackCommand(BaseCommand):

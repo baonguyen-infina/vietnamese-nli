@@ -31,6 +31,12 @@ class SelfAttentionFusion(BaseFusion):
         tokens = torch.stack([encoder, self.project_decoder(decoder)], dim=1)
         return self.output(self.layer(self.input_norm(tokens)).mean(dim=1))
 
+    def attention(self, encoder, decoder):
+        tokens = torch.stack([encoder, self.project_decoder(decoder)], dim=1)
+        states = self.layer.norm1(self.input_norm(tokens))
+        return self.layer.self_attn(states, states, states, need_weights=True,
+                                    average_attn_weights=False)[1]
+
 
 class BranchAttentionFusion(BaseFusion):
     """Encoder query attends to the memory [e, d], with a residual connection.
@@ -74,6 +80,13 @@ class BranchAttentionFusion(BaseFusion):
         return (query, key.repeat_interleave(repeat, dim=1),
                 value.repeat_interleave(repeat, dim=1))
 
+    def weights(self, query: torch.Tensor, key: torch.Tensor) -> torch.Tensor:
+        return (query @ key.transpose(-2, -1) / math.sqrt(self.head_dim)).softmax(dim=-1)
+
+    def attention(self, encoder, decoder):
+        query, key, _ = self.project(encoder, decoder)
+        return self.weights(query, key)
+
     def _split(self, states: torch.Tensor, heads: int) -> torch.Tensor:
         return states.unflatten(-1, (heads, self.head_dim)).transpose(1, 2)
 
@@ -89,9 +102,6 @@ class CrossAttentionFusion(BranchAttentionFusion):
     def attend(self, query, key, value):
         weights = self.weights(query, key)
         return F.dropout(weights, self.attention_dropout, self.training) @ value
-
-    def weights(self, query: torch.Tensor, key: torch.Tensor) -> torch.Tensor:
-        return (query @ key.transpose(-2, -1) / math.sqrt(self.head_dim)).softmax(dim=-1)
 
 
 @FusionFactory.register("grouped_query_attention")

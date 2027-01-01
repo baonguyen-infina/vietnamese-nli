@@ -7,7 +7,12 @@ from vnli.lib.storage.base import BaseArtifactStore
 
 
 class HuggingFaceStore(BaseArtifactStore):
-    """One private model repository per run, verified after upload."""
+    """One model repository per run, verified after upload.
+
+    Public repositories never receive files that quote sentences from the datasets.
+    """
+
+    DATASET_TEXT = ("*_samples.csv",)
 
     def __init__(self, private: bool = True, api=None):
         from huggingface_hub import HfApi
@@ -17,7 +22,15 @@ class HuggingFaceStore(BaseArtifactStore):
 
     def check(self, run_id: str) -> None:
         """Creating the repository first proves that the token can write."""
-        self.api.create_repo(self._repository(run_id), private=self.private, exist_ok=True)
+        repository = self._repository(run_id)
+        self.api.create_repo(repository, private=self.private, exist_ok=True)
+        if bool(self.api.repo_info(repository).private) != self.private:
+            raise RuntimeError(f"{repository} already exists with another visibility. Change it "
+                               "on Hugging Face, or set storage.private accordingly.")
+
+    @property
+    def ignored(self) -> list[str]:
+        return [*self.EXCLUDED, *(() if self.private else self.DATASET_TEXT)]
 
     def _namespace(self) -> str:
         return os.environ.get("HF_NAMESPACE") or self.api.whoami()["name"]
@@ -30,7 +43,7 @@ class HuggingFaceStore(BaseArtifactStore):
         repository = self._repository(run_dir.name)
         self.api.create_repo(repository, private=self.private, exist_ok=True)
         commit = self.api.upload_folder(repo_id=repository, folder_path=str(run_dir),
-                                        ignore_patterns=list(self.EXCLUDED))
+                                        ignore_patterns=self.ignored)
         stored = set(self.api.list_repo_files(repository, revision=commit.oid))
         missing = {"best.pt", "manifest.json", "result.json"} - stored
         if missing:

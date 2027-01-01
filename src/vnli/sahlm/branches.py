@@ -40,8 +40,8 @@ class EncoderBranch(BackboneBranch):
     """Fully fine-tuned encoder."""
 
     @classmethod
-    def from_pretrained(cls, name: str) -> EncoderBranch:
-        return cls(AutoModel.from_pretrained(name, dtype=torch.float32))
+    def from_pretrained(cls, name: str, revision: str | None = None) -> EncoderBranch:
+        return cls(AutoModel.from_pretrained(name, revision=revision, dtype=torch.float32))
 
 
 @dataclass(frozen=True)

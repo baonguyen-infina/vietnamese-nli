@@ -19,6 +19,7 @@ class EvaluationResult:
     gold: list[int]
     predicted: list[int]
     probabilities: list[list[float]]
+    logits: list[list[float]]
 
 
 class Evaluator:
@@ -44,4 +45,4 @@ class Evaluator:
         gold = [item.label for item in examples]
         predicted = scores.argmax(-1).tolist()
         return EvaluationResult(MetricCalculator.compute(gold, predicted), gold, predicted,
-                                scores.softmax(-1).tolist())
+                                scores.softmax(-1).tolist(), scores.tolist())

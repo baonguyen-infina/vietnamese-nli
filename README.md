@@ -31,7 +31,7 @@ vnli submit --runtime colab --gpu A100 --config configs/grip/main.yaml --dataset
 ```bash
 modal secret create vietnamese-nli HF_TOKEN=... WANDB_API_KEY=...      # một lần
 vnli submit --runtime modal_h200 --config configs/sahlm/main.yaml --dataset vinli --seed 42
-modal volume get vietnamese-nli outputs/runs ./outputs                  # lấy kết quả
+vnli fetch      # lấy mọi kết quả về máy, không kèm checkpoint
 ```
 
 Mỗi run dùng một máy riêng, tối đa 3 máy cùng lúc (`configs/runtime/modal_h200.yaml`).
@@ -47,6 +47,7 @@ Thêm `--dry-run` để xem danh sách run, hoặc `--smoke` để thử 48 mẫ
 | `train` / `matrix` | chạy một run / cấu hình × dữ liệu × seed |
 | `evaluate`, `benchmark`, `analyze` | đánh giá lại, đo độ trễ, phân tích lỗi hoặc cổng |
 | `prompt` | đánh giá LLM qua API (tốn phí) |
+| `fetch` | lấy kết quả từ Modal về máy |
 | `pull` | tải run đã lưu trên Hugging Face |
 | `report` | bảng Markdown/LaTeX và ma trận nhầm lẫn |
 | `pack`, `submit` | nén mã nguồn, gửi việc lên Colab/Modal |

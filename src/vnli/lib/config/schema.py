@@ -73,6 +73,7 @@ class TrainingConfig(StrictConfig):
 class TrackingConfig(StrictConfig):
     backend: str = "none"
     project: str = "vietnamese-nli"
+    every_steps: int = 10
 
 
 @dataclass(frozen=True)

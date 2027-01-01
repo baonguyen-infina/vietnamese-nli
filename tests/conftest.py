@@ -94,9 +94,9 @@ def paths(tmp_path, monkeypatch) -> ProjectPaths:
 class ExperimentFactory:
     """Loads a real config and replaces only the backbones and run length."""
 
-    COMMON = ("tracking.backend=none", "storage.backend=none", "training.num_workers=0",
-              "training.batch_size=8", "training.gradient_accumulation=2", "training.epochs=2",
-              "training.learning_rate=0.001")
+    COMMON = ("tracking.backend=none", "tracking.every_steps=1", "storage.backend=none",
+              "training.num_workers=0", "training.batch_size=8", "training.gradient_accumulation=2",
+              "training.epochs=2", "training.learning_rate=0.001")
 
     def __init__(self, paths, encoder, decoder):
         self.loader = ConfigLoader(paths)

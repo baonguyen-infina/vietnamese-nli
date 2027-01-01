@@ -11,6 +11,7 @@ from vnli.lib.reporting import LatexTableExporter
 from vnli.lib.runtime import ProjectPackager, RuntimeFactory
 from vnli.lib.runtime.base import CommandExecutor
 from vnli.lib.runtime.environment import EnvironmentFile
+from vnli.lib.runtime.modal import ModalVolumeReader
 from vnli.lib.storage import HuggingFaceStore
 
 
@@ -99,6 +100,19 @@ class TestModalRuntime:
         assert recorder.environments[0]["VNLI_MODAL_GPU"] == "H200"
 
 
+class TestModalVolumeReader:
+    def test_results_are_copied_without_checkpoints(self, tmp_path):
+        names = ["outputs/runs/a/result.json", "outputs/runs/a/best.pt",
+                 "outputs/runs/a/resume.pt", "outputs/runs/a/.result.json.1.tmp"]
+        volume = SimpleNamespace(
+            listdir=lambda path, recursive: [
+                SimpleNamespace(path=name, type=SimpleNamespace(name="FILE")) for name in names],
+            read_file=lambda path: [path.encode()])
+        reader = ModalVolumeReader(tmp_path, volume)
+        assert [p.name for p in reader.fetch()] == ["result.json"]
+        assert {p.name for p in reader.fetch(checkpoints=True)} == {"result.json", "best.pt"}
+
+
 class TestSubmitCommand:
     def test_jobs_are_relative_and_parse_as_train_commands(self, paths):
         app = Application(paths)
@@ -146,6 +160,18 @@ class TestHuggingFaceStore:
         url = HuggingFaceStore(api=api).upload(tmp_path / "run-1")
         assert api.private and "resume.pt" in api.options["ignore_patterns"]
         assert url.endswith("someone/vnli-run-1/tree/abc")
+
+    def test_public_upload_excludes_dataset_text(self, tmp_path):
+        api = self.Api(["best.pt", "manifest.json", "result.json"])
+        HuggingFaceStore(private=False, api=api).upload(tmp_path / "run-1")
+        assert api.private is False
+        assert "*_samples.csv" in api.options["ignore_patterns"]
+
+    def test_visibility_mismatch_is_refused(self):
+        api = self.Api([])
+        api.repo_info = lambda repository: SimpleNamespace(private=True)
+        with pytest.raises(RuntimeError, match="another visibility"):
+            HuggingFaceStore(private=False, api=api).check("run-1")
 
     def test_incomplete_upload_is_an_error(self, tmp_path):
         with pytest.raises(RuntimeError, match="incomplete"):

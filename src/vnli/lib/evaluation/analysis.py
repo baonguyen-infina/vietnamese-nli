@@ -31,10 +31,7 @@ class BaseAnalyzer(ABC):
 
 
 class ErrorAnalyzer(BaseAnalyzer):
-    """Dev confusion matrix, ranked confusions and example errors."""
-
-    def __init__(self, examples_per_confusion: int = 5):
-        self.examples_per_confusion = examples_per_confusion
+    """Dev confusion matrix and ranked confusions; ``dev_samples.csv`` has the sentences."""
 
     def analyze(self, context: AnalysisContext) -> dict[str, Any]:
         result = context.evaluator.run(context.model, context.dev)
@@ -49,8 +46,7 @@ class ErrorAnalyzer(BaseAnalyzer):
             confusions.append({
                 "gold": LabelSchema.decode(gold), "predicted": LabelSchema.decode(predicted),
                 "count": count,
-                "examples": [{"id": s.id, "premise": s.premise, "hypothesis": s.hypothesis}
-                             for s in samples[:self.examples_per_confusion]]})
+                "example_ids": [item.id for item in samples]})
         return {"split": "dev", "labels": list(LabelSchema.NAMES), "metrics": result.metrics,
                 "confusion_matrix": MetricCalculator.confusion(result.gold, result.predicted),
                 "total_errors": len(errors), "confusions": confusions}

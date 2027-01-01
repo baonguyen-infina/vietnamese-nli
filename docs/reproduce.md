@@ -20,6 +20,10 @@ Mặc định là 3 bộ dữ liệu và seed 42, 2024, 3407. Run bị ngắt s�
 nếu cần chạy tiếp giữa chừng (`resume.pt` của GRIP khoảng 9 GB, và cần gấp đôi khi ghi). Run đã xong được tự lấy
 lại từ Hugging Face. Modal giữ mọi thứ trong volume.
 
+Checkpoint trên Hugging Face để public (`storage.private: false`). Mọi kết quả đều được tải lên, trừ
+`*_samples.csv` vì file này trích nguyên văn câu trong dữ liệu. Ghép `id` trong `*_predictions.csv` với bộ dữ
+liệu gốc là có lại đủ nội dung.
+
 ## Kiểm thử
 
 ```bash

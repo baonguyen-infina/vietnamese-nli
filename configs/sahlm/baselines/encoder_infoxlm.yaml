@@ -1,4 +1,11 @@
 extends: ../main.yaml
 name: encoder_infoxlm
 label: InfoXLM-base
-model: {encoder: microsoft/infoxlm-base, decoder: null, prompt: null, fusion: null}
+model:
+  encoder: microsoft/infoxlm-base
+  # The main branch only has a pre-2020 pickle that current PyTorch refuses to open.
+  # This is Hugging Face's own safetensors conversion of the same weights (refs/pr/1).
+  encoder_revision: 8c0794b96eef5f9e38305a479ee8977f313ed2b9
+  decoder: null
+  prompt: null
+  fusion: null

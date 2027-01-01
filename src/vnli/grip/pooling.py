@@ -31,10 +31,13 @@ class AttentiveScorer(nn.Module):
         super().__init__()
         self.score = nn.Linear(dim, 1, bias=False)
 
-    def forward(self, states: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def weights(self, states: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         scores = self.score(states).squeeze(-1).float()
         weights = scores.masked_fill(~mask, -1e4).softmax(dim=-1) * mask
-        weights = weights / weights.sum(dim=-1, keepdim=True).clamp_min(1e-8)
+        return weights / weights.sum(dim=-1, keepdim=True).clamp_min(1e-8)
+
+    def forward(self, states: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        weights = self.weights(states, mask)
         return torch.bmm(weights.to(states.dtype).unsqueeze(1), states).squeeze(1)
 
 
@@ -44,6 +47,11 @@ class BasePooler(nn.Module, ABC):
     @abstractmethod
     def forward(self, states: torch.Tensor, premise: torch.Tensor,
                 hypothesis: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]: ...
+
+    def attention(self, states: torch.Tensor, premise: torch.Tensor,
+                  hypothesis: torch.Tensor) -> dict[str, torch.Tensor]:
+        """Token weights of each role, if the pooler learns any."""
+        return {}
 
 
 class RoleAttentivePooler(BasePooler):
@@ -57,6 +65,10 @@ class RoleAttentivePooler(BasePooler):
     def forward(self, states, premise, hypothesis):
         return self.premise(states, premise), self.hypothesis(states, hypothesis)
 
+    def attention(self, states, premise, hypothesis):
+        return {"premise_attention": self.premise.weights(states, premise),
+                "hypothesis_attention": self.hypothesis.weights(states, hypothesis)}
+
 
 class SharedScorerPooler(BasePooler):
     """One scorer for both roles; each role is still normalized on its own."""
@@ -67,6 +79,10 @@ class SharedScorerPooler(BasePooler):
 
     def forward(self, states, premise, hypothesis):
         return self.scorer(states, premise), self.scorer(states, hypothesis)
+
+    def attention(self, states, premise, hypothesis):
+        return {"premise_attention": self.scorer.weights(states, premise),
+                "hypothesis_attention": self.scorer.weights(states, hypothesis)}
 
 
 class MeanPooler(BasePooler):

@@ -58,4 +58,6 @@ class GripMethod(BaseMethod):
                             self.config.training.padding)
 
     def analyzers(self) -> dict[str, BaseAnalyzer]:
-        return {"gate": GateInterventionAnalyzer()}
+        readout = self.options.readout
+        gated = readout["type"] == "grip" and readout.get("gated", True)
+        return {"gate": GateInterventionAnalyzer()} if gated else {}

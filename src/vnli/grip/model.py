@@ -25,5 +25,10 @@ class GripModel(BaseNLIModel):
                               attention_mask=batch["attention_mask"]).last_hidden_state
         return states, *self.masks(batch["input_ids"], batch["attention_mask"])
 
+    def representations(self, batch: Mapping[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+        encoded = self.encode(batch)
+        return {"cls": encoded[0][:, 0], "pair": self.readout(*encoded),
+                **self.readout.details(*encoded)}
+
     def forward(self, batch: Mapping[str, torch.Tensor]) -> ModelOutput:
         return self.head(self.readout(*self.encode(batch)), batch.get("labels"))

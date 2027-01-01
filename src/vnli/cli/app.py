@@ -10,6 +10,7 @@ import vnli.sahlm  # noqa: F401  (importing a method package registers it)
 from vnli.cli.base import BaseCommand
 from vnli.cli.experiments import (
     AnalyzeCommand,
+    AuditCommand,
     BenchmarkCommand,
     EvaluateCommand,
     MatrixCommand,
@@ -18,7 +19,13 @@ from vnli.cli.experiments import (
     TrainCommand,
 )
 from vnli.cli.preflight import PreflightCommand
-from vnli.cli.project import DoctorCommand, PackCommand, ReportCommand, SubmitCommand
+from vnli.cli.project import (
+    DoctorCommand,
+    FetchCommand,
+    PackCommand,
+    ReportCommand,
+    SubmitCommand,
+)
 from vnli.lib.paths import ProjectPaths
 from vnli.lib.runtime.environment import EnvironmentFile
 
@@ -26,8 +33,8 @@ from vnli.lib.runtime.environment import EnvironmentFile
 class Application:
     COMMANDS: tuple[type[BaseCommand], ...] = (
         DoctorCommand, PreflightCommand, TrainCommand, MatrixCommand, EvaluateCommand,
-        BenchmarkCommand, AnalyzeCommand, PullCommand, PromptCommand, ReportCommand,
-        PackCommand, SubmitCommand)
+        BenchmarkCommand, AuditCommand, AnalyzeCommand, PullCommand, PromptCommand, ReportCommand,
+        FetchCommand, PackCommand, SubmitCommand)
 
     def __init__(self, paths: ProjectPaths | None = None):
         self.paths = paths or ProjectPaths()

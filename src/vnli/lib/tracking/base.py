@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import Any
 
 
@@ -18,6 +19,9 @@ class BaseTracker(ABC):
 
     @abstractmethod
     def summarize(self, values: dict[str, Any]) -> None: ...
+
+    def upload(self, files: list[Path]) -> None:
+        """Attach result files to the run."""
 
     @abstractmethod
     def finish(self, failed: bool = False) -> None: ...

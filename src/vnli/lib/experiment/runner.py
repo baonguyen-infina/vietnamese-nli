@@ -10,17 +10,24 @@ import torch
 
 from vnli.lib.config import ConfigLoader, ExperimentConfig
 from vnli.lib.data import DataFingerprint, DatasetFactory, NLIExample
-from vnli.lib.evaluation import ErrorAnalyzer, Evaluator, MetricCalculator, PredictionWriter
+from vnli.lib.evaluation import (
+    ErrorAnalyzer,
+    Evaluator,
+    MetricCalculator,
+    PredictionWriter,
+    RepresentationWriter,
+)
 from vnli.lib.evaluation.analysis import AnalysisContext
+from vnli.lib.experiment.card import ModelCard
 from vnli.lib.experiment.manifest import RunManifest
 from vnli.lib.io import AtomicWriter
 from vnli.lib.modeling import BaseMethod, MethodRegistry
 from vnli.lib.paths import ProjectPaths
-from vnli.lib.profiling import GPUMonitor, LatencyBenchmark, ParameterCounter
+from vnli.lib.profiling import GPUMonitor, LatencyBenchmark, ParameterCounter, PrecisionAuditor
 from vnli.lib.storage import HuggingFaceStore, StoreFactory
-from vnli.lib.tracking import TrackerFactory
+from vnli.lib.tracking import BaseTracker, TrackerFactory
 from vnli.lib.training import CheckpointManager
-from vnli.lib.training.callbacks import TrackingCallback
+from vnli.lib.training.callbacks import HistoryCallback, TrackingCallback
 from vnli.lib.training.seeding import RandomState
 
 
@@ -29,6 +36,7 @@ class ExperimentRunner:
 
     RESULT = "result.json"
     STORED = "stored_at.txt"
+    SINGLE_LATENCY_EXAMPLES = 200
 
     def __init__(self, paths: ProjectPaths | None = None, device: torch.device | None = None):
         self.paths = paths or ProjectPaths()
@@ -72,14 +80,17 @@ class ExperimentRunner:
         monitor.reset()
         with TrackerFactory.create(config, manifest.tracking_id) as tracker:
             trainer = method.trainer_class(model, collator, config.training, run_dir,
-                                           config.seed, self.device, [TrackingCallback(tracker)])
+                                           config.seed, self.device, [
+                                               HistoryCallback(config.tracking.every_steps),
+                                               TrackingCallback(tracker,
+                                                                config.tracking.every_steps)])
             if not manifest.trained:
                 trainer.fit(splits["train"], splits["dev"])
                 manifest.trained = True
                 manifest.save(run_dir)
             selected = trainer.checkpoints.load_best(model)
             evaluation = trainer.evaluator.run(model, splits["test"])
-            PredictionWriter.write(run_dir / "test_predictions.csv", splits["test"], evaluation)
+            PredictionWriter.write(run_dir, "test", splits["test"], evaluation)
             result = {
                 "run_id": config.run_id, "method": config.method, "name": config.name,
                 "label": config.display_name, "dataset": config.dataset, "seed": config.seed,
@@ -92,9 +103,10 @@ class ExperimentRunner:
                 "device": monitor.name, "peak_memory_gib": monitor.peak_gib(),
             }
             AtomicWriter.json(run_dir / self.RESULT, result)
-            tracker.summarize({f"test/{name}": value for name, value in
-                               evaluation.metrics.items()})
-        trainer.checkpoints.clear_resume()
+            trainer.checkpoints.clear_resume()
+            del trainer  # frees optimizer memory before inference is measured
+            self._collect(config, method, model, splits, run_dir)
+            self._summarize(tracker, result, run_dir)
         self._publish(config, run_dir)
         print(f"{config.run_id}: test macro_f1={evaluation.metrics['macro_f1']:.4f}", flush=True)
         return result
@@ -104,20 +116,26 @@ class ExperimentRunner:
         config, method, model = self._restore(run_id)
         examples = self.load_split(config, split)
         result = self._evaluator(config, method).run(model, examples)
-        PredictionWriter.write(self.paths.run(run_id) / f"{split}_predictions.csv",
-                               examples, result)
+        PredictionWriter.write(self.paths.run(run_id), split, examples, result)
         return result.metrics
 
     def benchmark(self, run_id: str, *, repeats: int = 3,
                   limit: int | None = None) -> dict[str, Any]:
         """Measure inference latency on the test split."""
         config, method, model = self._restore(run_id)
-        benchmark = LatencyBenchmark(method.build_collator(), self.device,
-                                     config.training.eval_batch_size,
-                                     config.training.eval_precision, repeats=repeats)
-        report = benchmark.run(model, self.load_split(config, "test")[:limit])
-        AtomicWriter.json(self.paths.run(run_id) / "latency.json", report)
+        report = self._measure(config, method, model,
+                               self.load_split(config, "test")[:limit], repeats)
+        name = f"latency_first{limit}.json" if limit else "latency.json"
+        AtomicWriter.json(self.paths.run(run_id) / name, report)
         self._publish(config, self.paths.run(run_id))
+        return report
+
+    def audit(self, run_id: str) -> dict[str, Any]:
+        """Record the number formats used by a trained run."""
+        config, method, model = self._restore(run_id)
+        batch = method.build_collator()(self.load_split(config, "dev")[:2])
+        report = PrecisionAuditor(config.training, self.device).run(model, batch)
+        AtomicWriter.json(self.paths.run(run_id) / "precision.json", report)
         return report
 
     def analyze(self, run_id: str, kind: str) -> dict[str, Any]:
@@ -135,6 +153,61 @@ class ExperimentRunner:
 
     def result(self, run_id: str) -> dict[str, Any]:
         return json.loads((self.paths.run(run_id) / self.RESULT).read_text(encoding="utf-8"))
+
+    def _measure(self, config: ExperimentConfig, method: BaseMethod, model,
+                 examples: list[NLIExample], repeats: int = 3) -> dict[str, Any]:
+        """Latency at the evaluation batch size, and for one example at a time."""
+        batched, single = (
+            LatencyBenchmark(method.build_collator(), self.device, size,
+                             config.training.eval_precision, repeats=repeats)
+            for size in (config.training.eval_batch_size, 1))
+        return {**batched.run(model, examples),
+                "single_example": single.run(model, examples[:self.SINGLE_LATENCY_EXAMPLES])}
+
+    def _collect(self, config: ExperimentConfig, method: BaseMethod, model,
+                 splits: dict[str, list[NLIExample]], run_dir: Path) -> None:
+        """Save everything a later question may need while the model is still loaded.
+
+        The scores are already on disk, so a failure here is reported but not raised.
+        """
+        evaluator = self._evaluator(config, method)
+        context = AnalysisContext(model, evaluator, splits["dev"], splits["test"])
+        analyzers = {"errors": ErrorAnalyzer(), **method.analyzers()}
+        steps = {
+            "dev predictions": lambda: PredictionWriter.write(
+                run_dir, "dev", splits["dev"], evaluator.run(model, splits["dev"])),
+            "latency": lambda: AtomicWriter.json(
+                run_dir / "latency.json",
+                self._measure(config, method, model, splits["test"])),
+            **{f"{split} representations": lambda split=split: RepresentationWriter(
+                evaluator).write(run_dir / f"{split}_representations.npz", model, splits[split])
+               for split in ("dev", "test")},
+            **{f"{kind} analysis": lambda kind=kind, analyzer=analyzer: AtomicWriter.json(
+                run_dir / f"analysis_{kind}.json", analyzer.analyze(context))
+               for kind, analyzer in analyzers.items()},
+        }
+        for title, step in steps.items():
+            try:
+                step()
+            except Exception as error:
+                print(f"COLLECTION FAILED ({title}): {error}", flush=True)
+
+    @staticmethod
+    def _summarize(tracker: BaseTracker, result: dict[str, Any], run_dir: Path) -> None:
+        summary = {f"test/{name}": value for name, value in result["test"].items()}
+        summary |= {f"parameters/{name}": n for name, n in result["parameters"].items()}
+        summary |= {"train/seconds": result["train_seconds"],
+                    "train/peak_memory_gib": result["peak_memory_gib"]}
+        latency = run_dir / "latency.json"
+        if latency.exists():
+            report = json.loads(latency.read_text(encoding="utf-8"))
+            summary |= {f"latency/{key}": report[key]
+                        for key in ("ms_per_example", "batch_size", "peak_memory_gib", "device")}
+        tracker.summarize(summary)
+        names = ("manifest.json", "result.json", "latency.json", "dev_history.csv",
+                 "train_history.csv", "dev_predictions.csv", "test_predictions.csv",
+                 "analysis_errors.json", "analysis_gate.json")  # files without dataset text
+        tracker.upload([run_dir / name for name in names if (run_dir / name).exists()])
 
     def _evaluator(self, config: ExperimentConfig, method: BaseMethod) -> Evaluator:
         return Evaluator(method.build_collator(), self.device,
@@ -157,7 +230,16 @@ class ExperimentRunner:
             raise FileNotFoundError(f"{run_id} is not stored on the Hugging Face Hub")
 
     def _publish(self, config: ExperimentConfig, run_dir: Path) -> None:
-        if config.storage.backend != "none":
+        """Upload a finished run. A storage outage must not turn good results into a failure."""
+        if config.storage.backend == "none":
+            return
+        try:
+            ModelCard.write(run_dir)
             location = StoreFactory.create(config.storage).upload(run_dir)
-            AtomicWriter.text(run_dir / self.STORED, location + "\n")
-            print(f"Stored at {location}", flush=True)
+        except Exception as error:
+            (run_dir / self.STORED).unlink(missing_ok=True)
+            print(f"UPLOAD FAILED: {error}\nResults are safe in {run_dir}. "
+                  "Run the same train command again to retry only the upload.", flush=True)
+            return
+        AtomicWriter.text(run_dir / self.STORED, location + "\n")
+        print(f"Stored at {location}", flush=True)

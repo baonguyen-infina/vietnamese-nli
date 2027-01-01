@@ -22,6 +22,10 @@ class BaseFusion(nn.Module, ABC):
     @abstractmethod
     def forward(self, encoder: torch.Tensor, decoder: torch.Tensor) -> torch.Tensor: ...
 
+    def attention(self, encoder: torch.Tensor, decoder: torch.Tensor) -> torch.Tensor | None:
+        """Weights (batch, heads, queries, [encoder, decoder]), if the mechanism has any."""
+        return None
+
     @staticmethod
     def decoder_projection(decoder_dim: int, encoder_dim: int) -> nn.Linear:
         projection = nn.Linear(decoder_dim, encoder_dim, bias=False)

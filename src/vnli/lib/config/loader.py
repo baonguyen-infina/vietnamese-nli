@@ -24,7 +24,7 @@ class ConfigLoader:
                  "storage", "dataset_overrides"}
     SMOKE = {"training": {"max_steps": 4, "eval_every_steps": 2, "resume_every_steps": 2,
                           "ema_start_step": 1},
-             "tracking": {"backend": "none"}, "storage": {"backend": "none"}}
+             "tracking": {"backend": "none", "every_steps": 1}, "storage": {"backend": "none"}}
     SMOKE_LIMIT = 48
 
     def __init__(self, paths: ProjectPaths | None = None):

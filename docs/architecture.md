@@ -28,6 +28,12 @@ lớp `BaseMethod` với `MethodRegistry`. `tests/contract` kiểm tra các quy 
 | `manifest.json` | cấu hình, hash dữ liệu và mã nguồn, phiên bản thư viện |
 | `best.pt` | trọng số được huấn luyện (bộ giải mã 4-bit gốc được tải lại từ Hub) |
 | `resume.pt` | trạng thái để chạy tiếp; xóa khi xong |
-| `dev_history.csv`, `test_predictions.csv`, `result.json` | kết quả |
+| `result.json` | điểm dev/test từng nhãn, ma trận nhầm lẫn, số tham số, thời gian train, VRAM |
+| `train_history.csv`, `dev_history.csv` | đường loss, tốc độ học, điểm dev theo bước |
+| `dev_predictions.csv`, `test_predictions.csv` | nhãn đúng, nhãn đoán, xác suất và logit từng câu |
+| `dev_samples.csv`, `test_samples.csv` | như trên, kèm nguyên văn câu (không đưa lên repo public) |
+| `dev_representations.npz`, `test_representations.npz` | vector cặp câu, cổng, trọng số chú ý (vẽ t-SNE, heatmap) |
+| `latency.json` | ms/mẫu (3 lần đo) ở batch chuẩn và batch 1, GPU, VRAM khi suy luận |
+| `analysis_errors.json`, `analysis_gate.json` | lỗi theo cặp nhãn kèm id câu; can thiệp cổng (GRIP) |
 
 Thứ tự nhãn ở mọi nơi là `entailment, contradiction, neutral` (`LabelSchema`).

@@ -26,6 +26,11 @@ class BaseReadout(nn.Module, ABC):
                 hypothesis: torch.Tensor) -> torch.Tensor:
         """``states[:, 0]`` is CLS; the masks select the content tokens of each role."""
 
+    def details(self, states: torch.Tensor, premise: torch.Tensor,
+                hypothesis: torch.Tensor) -> dict[str, torch.Tensor]:
+        """Intermediate values kept for figures."""
+        return {}
+
 
 class GripReadout(BaseReadout):
     """Role pooling, explicit comparison, projection, then residual fusion with CLS."""
@@ -49,6 +54,13 @@ class GripReadout(BaseReadout):
 
     def forward(self, states, premise, hypothesis):
         return self.fusion(states[:, 0], self.relate(states, premise, hypothesis))
+
+    def details(self, states, premise, hypothesis):
+        relation = self.relate(states, premise, hypothesis)
+        details = {"relation": relation, **self.pooler.attention(states, premise, hypothesis)}
+        if isinstance(self.fusion, GatedResidualFusion):
+            details["gate"] = self.fusion.compute_gate(states[:, 0], relation)
+        return details
 
 
 class ClsMlpReadout(BaseReadout):

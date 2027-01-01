@@ -22,6 +22,10 @@ class BaseNLIModel(nn.Module, ABC):
     def forward(self, batch: Mapping[str, torch.Tensor]) -> ModelOutput:
         """Compute logits, and the loss when ``labels`` is present."""
 
+    def representations(self, batch: Mapping[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+        """Intermediate vectors worth keeping for later figures, one row per example."""
+        return {}
+
     def components(self) -> dict[str, nn.Module]:
         """Named parts for parameter reports."""
         return dict(self.named_children())
